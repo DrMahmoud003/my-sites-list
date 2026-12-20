@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مكتبة البروف | حفظ وفهرسة الموضوعات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* باليتة الألوان المستخلصة من لوحة التحكم */
+      --sidebar-bg: #101d26;
+      --sidebar-card: #172834;
+      --sidebar-hover: #1d3240;
+      --bg-main: #f4f7f8;
+      --bg-card: #ffffff;
+
+      /* الألوان الأساسية والتمييز */
+      --teal-dark: #0f766e;
+      --teal-card: #0d7a72;
+      --emerald: #10b981;
+      --emerald-card: #0e8a5c;
+      --petrol-dark: #132a3a;
+      --ocean-blue: #0277bd;
+      --crimson: #e11d48;
+      --crimson-hover: #be123c;
+      --amber: #d97706;
+
+      /* النصوص والحدود */
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(16, 29, 38, 0.05);
+      --shadow-md: 0 10px 24px rgba(16, 29, 38, 0.09);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', Tahoma, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ================= 1. شاشة الدخول (Splash Screen) ================= */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top right, #163847 0%, #101d26 55%, #091218 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+      text-align: center;
+      color: #ffffff;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #login-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .login-card {
+      background: rgba(23, 40, 52, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 24px;
+      padding: 44px 36px;
+      max-width: 460px;
+      width: 100%;
+      box-shadow: 0 25px 55px rgba(0, 0, 0, 0.45);
+      animation: fadeUp 0.55s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo-badge {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 20px;
+      background: linear-gradient(135deg, var(--emerald) 0%, var(--teal-dark) 100%);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.35);
+    }
+
+    .logo-badge svg {
+      width: 42px;
+      height: 42px;
+      fill: #ffffff;
+    }
+
+    .login-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .login-subtitle {
+      font-size: 0.96rem;
+      color: #cbd5e1;
+      margin-bottom: 30px;
+      line-height: 1.65;
+    }
+
+    .btn-enter {
+      width: 100%;
+      padding: 15px 24px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--emerald) 0%, var(--teal-dark) 100%);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 22px rgba(16, 185, 129, 0.32);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-enter:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(16, 185, 129, 0.48);
+    }
+
+    .login-footer {
+      position: absolute;
+      bottom: 20px;
+      font-size: 0.88rem;
+      color: rgba(255, 255, 255, 0.72);
+      font-weight: 600;
+    }
+
+    /* ================= 2. تخطيط لوحة التحكم (Sidebar + Main) ================= */
+    #app-container {
+      display: none;
+      min-height: 100vh;
+    }
+
+    #app-container.visible {
+      display: flex;
+    }
+
+    /* القائمة الجانبية اليمنى (مطابقة للصورة) */
+    .sidebar {
+      width: 280px;
+      background: var(--sidebar-bg);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sidebar-brand {
+      background: var(--sidebar-card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sidebar-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--emerald), var(--teal-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .sidebar-brand span {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .sync-pill {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #34d399;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--emerald);
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 6px;
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .user-box {
+      background: var(--sidebar-card);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .user-box .role-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+
+    .user-box .user-name {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 2px 0;
+    }
+
+    .user-box .user-sub {
+      font-size: 0.76rem;
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .nav-section-title {
+      font-size: 0.76rem;
+      color: #64748b;
+      font-weight: 700;
+      padding: 0 8px 8px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      text-align: right;
+    }
+
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+
+    .nav-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(16, 29, 38, 0.25);
+    }
+
+    .btn-lock-sidebar {
+      margin-top: 16px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      background: rgba(225, 29, 72, 0.12);
+      color: #fda4af;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-lock-sidebar:hover {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+
+    /* ================= المحتوى الرئيسي ================= */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: #ffffff;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .page-title h1 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--petrol-dark);
+    }
+
+    .page-title p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-teal {
+      background: var(--teal-dark);
+      color: #ffffff;
+    }
+    .btn-teal:hover { background: #0d5e58; }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+    }
+    .btn-white:hover { background: #f8fafc; border-color: var(--teal-dark); }
+
+    .btn-crimson {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+    .btn-crimson:hover { background: var(--crimson-hover); }
+
+    .content-area {
+      padding: 24px 28px;
+      flex: 1;
+    }
+
+    /* البطاقات الإحصائية الملونة (نفس ألوان الصورة) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      border-radius: 16px;
+      padding: 18px 20px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card.petrol { background: var(--petrol-dark); }
+    .kpi-card.teal   { background: var(--teal-card); }
+    .kpi-card.ocean  { background: var(--ocean-blue); }
+    .kpi-card.green  { background: var(--emerald-card); }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .kpi-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    /* شريط البحث */
+    .search-panel {
+      background: #ffffff;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 40px 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--emerald);
+    }
+
+    .search-box svg {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      fill: var(--text-muted);
+    }
+
+    .active-filter-tag {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    /* ================= شبكة بطاقات الموضوعات ================= */
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 18px;
+    }
+
+    .topic-card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .topic-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--emerald);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-category {
+      background: #ecfdf5;
+      color: var(--teal-dark);
+      border: 1px solid #bbf7d0;
+      padding: 3px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .card-date {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--petrol-dark);
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 14px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tag-item {
+      font-size: 0.74rem;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-visit {
+      flex: 1;
+      background: linear-gradient(135deg, var(--teal-dark) 0%, var(--emerald-card) 100%);
+      color: #ffffff;
+      text-decoration: none;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .btn-visit:hover {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .btn-visit.disabled {
+      background: #e2e8f0;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .btn-icon {
+      width: 35px;
+      height: 35px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: #f0fdfa;
+      color: var(--teal-dark);
+      border-color: var(--teal-dark);
+    }
+
+    .btn-icon.delete:hover {
+      color: var(--crimson);
+      border-color: var(--crimson);
+      background: #fff1f2;
+    }
+
+    /* ================= النوافذ المنبثقة ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 29, 38, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 520px;
+      width: 100%;
+      padding: 26px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      animation: fadeUp 0.25s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      color: var(--petrol-dark);
+      font-weight: 800;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--emerald);
+    }
+
+    textarea.form-control {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .cat-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px dashed #cbd5e1;
+      color: var(--text-muted);
+    }
+
+    footer.app-footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    /* التجاوب مع الشاشات الصغيرة */
+    @media (max-width: 860px) {
+      #app-container.visible {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-left: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .nav-item {
+        width: auto;
+        padding: 8px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 1. شاشة الدخول ================= -->
+  <section id="login-screen">
+    <div class="login-card">
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 2H6c-1.206 0-3 .799-3 3v14c0 2.201 1.794 3 3 3h15v-2H6.012C5.55 19.988 5 19.806 5 19s.55-.988 1.012-1H21V4c0-1.103-.897-2-2-2zm0 14H5V5c0-.806.55-.988 1-1h13v12z"/>
+          <path d="M8 7h8v2H8zm0 4h5v2H8z"/>
+        </svg>
+      </div>
+      <h1 class="login-title">مكتبة البروف الرقمية</h1>
+      <p class="login-subtitle">منظومة حفظ وفهرسة الموضوعات والمواقع الهامة والوصول السريع إليها عند اللزوم</p>
+      <button class="btn-enter" onclick="enterLibrary()">
+        <span>دخول إلى المكتبة</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10.707 17.707 16.414 12l-5.707-5.707-1.414 1.414L13.586 12l-4.293 4.293z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="login-footer">تم التصميم والبرمجة د. محمود اللواتي © 2026</div>
+  </section>
+
+  <!-- ================= 2. الواجهة الرئيسية ================= -->
+  <div id="app-container">
+
+    <!-- القائمة الجانبية الداكنة -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff">
+            <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/>
+          </svg>
+        </div>
+        <div>
+          <h2>مكتبة البروف</h2>
+          <span>نظام الفهرسة والأرشفة</span>
+        </div>
+      </div>
+
+      <div class="sync-pill">
+        <span><span class="sync-dot"></span>محفوظ محلياً بأمان</span>
+        <span id="sidebar-total-badge">0</span>
+      </div>
+
+      <div class="user-box">
+        <div class="role-label">المشرف العام:</div>
+        <div class="user-name">د. محمود اللواتي</div>
+        <div class="user-sub">إدارة المكتبة والفهارس</div>
+      </div>
+
+      <div class="nav-section-title">فهارس وتصنيفات المكتبة</div>
+      <nav class="nav-list" id="categories-nav">
+        <!-- يتم توليد الفهارس هنا -->
+      </nav>
+
+      <button class="btn-lock-sidebar" onclick="lockLibrary()">قفل المكتبة والعودة للدخول</button>
+    </aside>
+
+    <!-- منطقة المحتوى -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="page-title">
+          <h1>سجل الموضوعات والفهرسة الرقمية</h1>
+          <p>نظام المتابعة والتصنيف الذكي والوصول المباشر للمواقع والمراجع</p>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-teal" onclick="openTopicModal()">
+            <span>+ إضافة موضوع</span>
+          </button>
+          <button class="btn btn-white" onclick="document.getElementById('import-file').click()">
+            <span>استيراد JSON</span>
+          </button>
+          <button class="btn btn-crimson" onclick="exportData()">
+            <span>تصدير نسخة</span>
+          </button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- بطاقات الإحصائيات الملونة -->
+        <section class="kpi-grid">
+          <div class="kpi-card petrol">
+            <div class="kpi-top">
+              <span class="kpi-label">إجمالي الموضوعات</span>
+              <div class="kpi-icon">📚</div>
+            </div>
+            <div class="kpi-value" id="kpi-total">0</div>
+          </div>
+
+          <div class="kpi-card teal">
+            <div class="kpi-top">
+              <span class="kpi-label">عدد الفهارس</span>
+              <div class="kpi-icon">🗂️</div>
+            </div>
+            <div class="kpi-value" id="kpi-cats">0</div>
+          </div>
+
+          <div class="kpi-card ocean">
+            <div class="kpi-top">
+              <span class="kpi-label">روابط مباشرة</span>
+              <div class="kpi-icon">🔗</div>
+            </div>
+            <div class="kpi-value" id="kpi-links">0</div>
+          </div>
+
+          <div class="kpi-card green">
+            <div class="kpi-top">
+              <span class="kpi-label">المعروض حالياً</span>
+              <div class="kpi-icon">✓</div>
+            </div>
+            <div class="kpi-value" id="kpi-filtered">0</div>
+          </div>
+        </section>
+
+        <!-- شريط البحث -->
+        <section class="search-panel">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
+            <input type="text" id="search-input" placeholder="ابحث في العناوين، الملخصات، أو الوسوم..." oninput="renderTopics()" />
+          </div>
+          <div class="active-filter-tag" id="active-filter-label">الفهرس: الكل</div>
+        </section>
+
+        <!-- شبكة الموضوعات -->
+        <section class="topics-grid" id="topics-grid"></section>
+      </main>
+
+      <footer class="app-footer">
+        تم التصميم والبرمجة د. محمود اللواتي © 2026
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= نافذة إضافة / تعديل موضوع ================= -->
+  <div class="modal-overlay" id="topic-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">إضافة موضوع جديد للمكتبة</h3>
+        <button class="btn-icon" onclick="closeTopicModal()">✕</button>
+      </div>
+
+      <form id="topic-form" onsubmit="saveTopic(event)">
+        <input type="hidden" id="topic-id" />
+
+        <div class="form-group">
+          <label>عنوان الموضوع *</label>
+          <input type="text" id="topic-title" class="form-control" required placeholder="اكتب عنوان الموضوع أو الموقع..." />
+        </div>
+
+        <div class="form-group">
+          <label>الفهرس / التصنيف *</label>
+          <div class="cat-input-row">
+            <select id="topic-category" class="form-control"></select>
+            <input type="text" id="new-category" class="form-control" placeholder="أو اكتب فهرساً جديداً..." />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>رابط الموقع (URL)</label>
+          <input type="url" id="topic-url" class="form-control" dir="ltr" placeholder="https://example.com" />
+        </div>
+
+        <div class="form-group">
+          <label>ملخص الموضوع / ملاحظات الفهرسة</label>
+          <textarea id="topic-desc" class="form-control" placeholder="اكتب وصفاً مختصراً أو أهم النقاط للرجوع إليها لاحقاً..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>الوسوم (افصل بينها بفاصلة)</label>
+          <input type="text" id="topic-tags" class="form-control" placeholder="ذكاء اصطناعي, تعليم, أدوات" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-white" onclick="closeTopicModal()">إلغاء</button>
+          <button type="submit" class="btn btn-teal">حفظ في المكتبة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'prof_topics_library_v1';
+
+    const defaultTopics = [
+      {
+        id: '1',
+        title: 'منصة GitHub لاستضافة المشاريع البرمجية',
+        category: 'البرمجة والتطوير',
+        url: 'https://github.com',
+        desc: 'المستودع الرئيسي لإدارة الأكواد البرمجية ورفع صفحات الويب الثابتة ومشاريع المصادر المفتوحة.',
+        tags: ['برمجة', 'استضافة', 'أدوات'],
+        date: new Date().toLocaleDateString('ar-EG')
+      },
+      {
+        id: '2',
+        title: 'أدوات الذكاء الاصطناعي التعليمية والبحثية',
+        category: 'الذكاء الاصطناعي',
+        url: 'https://gemini.google.com',
+        desc: 'مساعد ذكي لتحليل النصوص، صياغة الأسئلة، وبناء التطبيقات التفاعلية.',
+        tags: ['AI', 'بحث علمي', 'تعليم'],
+        date: new Date().toLocaleDateString('ar-EG')
+      }
+    ];
+
+    let topics = [];
+    let activeCategory = 'الكل';
+
+    function loadTopics() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          topics = JSON.parse(saved);
+        } catch {
+          topics = [...defaultTopics];
+        }
+      } else {
+        topics = [...defaultTopics];
+        saveToStorage();
+      }
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(topics));
+    }
+
+    function enterLibrary() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-container').classList.add('visible');
+      renderAll();
+    }
+
+    function lockLibrary() {
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('app-container').classList.remove('visible');
+    }
+
+    function getCategories() {
+      const cats = new Set(['الذكاء الاصطناعي', 'البرمجة والتطوير', 'التعليم والمناهج', 'أبحاث ومقالات', 'أدوات عامة']);
+      topics.forEach(t => {
+        if (t.category && t.category.trim()) cats.add(t.category.trim());
+      });
+      return Array.from(cats);
+    }
+
+    function renderCategories() {
+      const nav = document.getElementById('categories-nav');
+      const allCats = getCategories();
+
+      let html = `
+        <button class="nav-item ${activeCategory === 'الكل' ? 'active' : ''}" onclick="setCategory('الكل')">
+          <span>جميع الموضوعات</span>
+          <span class="nav-badge">${topics.length}</span>
+        </button>
+      `;
+
+      allCats.forEach(cat => {
+        const count = topics.filter(t => t.category === cat).length;
+        html += `
+          <button class="nav-item ${activeCategory === cat ? 'active' : ''}" onclick="setCategory('${cat.replace(/'/g, "\\'")}')">
+            <span>${cat}</span>
+            <span class="nav-badge">${count}</span>
+          </button>
+        `;
+      });
+
+      nav.innerHTML = html;
+      document.getElementById('kpi-cats').textContent = allCats.length;
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.getElementById('active-filter-label').textContent = `الفهرس: ${cat}`;
+      renderAll();
+    }
+
+    function renderTopics() {
+      const grid = document.getElementById('topics-grid');
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+      const filtered = topics.filter(item => {
+        const matchesCat = activeCategory === 'الكل' || item.category === activeCategory;
+        const inTitle = item.title.toLowerCase().includes(query);
+        const inDesc = (item.desc || '').toLowerCase().includes(query);
+        const inTags = (item.tags || []).some(tag => tag.toLowerCase().includes(query));
+        return matchesCat && (inTitle || inDesc || inTags);
+      });
+
+      const linksCount = topics.filter(t => t.url && t.url.trim() !== '').length;
+
+      document.getElementById('kpi-total').textContent = topics.length;
+      document.getElementById('sidebar-total-badge').textContent = `${topics.length} موضوع`;
+      document.getElementById('kpi-links').textContent = linksCount;
+      document.getElementById('kpi-filtered').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h3>لا توجد موضوعات مطابقة حالياً</h3>
+            <p style="margin-top:8px;">اضغط على «+ إضافة موضوع» لإضافة مرجع أو موقع جديد لهذا الفهرس.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const hasUrl = item.url && item.url.trim() !== '';
+        const tagsHtml = (item.tags || [])
+          .filter(t => t.trim())
+          .map(t => `<span class="tag-item">#${t.trim()}</span>`)
+          .join('');
+
+        return `
+          <article class="topic-card">
+            <div>
+              <div class="card-top">
+                <span class="card-category">${escapeHtml(item.category || 'عام')}</span>
+                <span class="card-date">${item.date || ''}</span>
+              </div>
+              <h2 class="card-title">${escapeHtml(item.title)}</h2>
+              <p class="card-desc">${escapeHtml(item.desc || 'لا يوجد ملخص مضاف لهذا الموضوع.')}</p>
+              ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
+            </div>
+
+            <div class="card-footer">
+              <a href="${hasUrl ? escapeHtml(item.url) : '#'}" target="_blank" rel="noopener noreferrer"
+                 class="btn-visit ${hasUrl ? '' : 'disabled'}">
+                <span>${hasUrl ? 'فتح الموقع' : 'بدون رابط'}</span>
+                ${hasUrl ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m13 3 3.293 3.293-7 7 1.414 1.414 7-7L21 11V3z"/><path d="M19 19H5V5h7l-2-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-5l-2-2v7z"/></svg>` : ''}
+              </a>
+
+              <div class="icon-actions">
+                <button class="btn-icon" onclick="editTopic('${item.id}')" title="تعديل">✎</button>
+                <button class="btn-icon delete" onclick="deleteTopic('${item.id}')" title="حذف">🗑</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderTopics();
+    }
+
+    function openTopicModal(topic = null) {
+      const select = document.getElementById('topic-category');
+      select.innerHTML = getCategories().map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('new-category').value = '';
+
+      if (topic) {
+        document.getElementById('modal-title').textContent = 'تعديل الموضوع';
+        document.getElementById('topic-id').value = topic.id;
+        document.getElementById('topic-title').value = topic.title;
+        select.value = topic.category;
+        document.getElementById('topic-url').value = topic.url || '';
+        document.getElementById('topic-desc').value = topic.desc || '';
+        document.getElementById('topic-tags').value = (topic.tags || []).join(', ');
+      } else {
+        document.getElementById('modal-title').textContent = 'إضافة موضوع جديد للمكتبة';
+        document.getElementById('topic-form').reset();
+        document.getElementById('topic-id').value = '';
+        if (activeCategory !== 'الكل') select.value = activeCategory;
+      }
+
+      document.getElementById('topic-modal').classList.add('open');
+    }
+
+    function closeTopicModal() {
+      document.getElementById('topic-modal').classList.remove('open');
+    }
+
+    function saveTopic(e) {
+      e.preventDefault();
+      const id = document.getElementById('topic-id').value;
+      const title = document.getElementById('topic-title').value.trim();
+      const customCat = document.getElementById('new-category').value.trim();
+      const category = customCat || document.getElementById('topic-category').value;
+      const url = document.getElementById('topic-url').value.trim();
+      const desc = document.getElementById('topic-desc').value.trim();
+      const tagsRaw = document.getElementById('topic-tags').value;
+      const tags = tagsRaw ? tagsRaw.split(/[,،]/).map(t => t.trim()).filter(Boolean) : [];
+
+      if (id) {
+        const index = topics.findIndex(t => t.id === id);
+        if (index !== -1) {
+          topics[index] = { ...topics[index], title, category, url, desc, tags };
+        }
+      } else {
+        topics.unshift({
+          id: Date.now().toString(),
+          title,
+          category,
+          url,
+          desc,
+          tags,
+          date: new Date().toLocaleDateString('ar-EG')
+        });
+      }
+
+      saveToStorage();
+      closeTopicModal();
+      renderAll();
+    }
+
+    function editTopic(id) {
+      const topic = topics.find(t => t.id === id);
+      if (topic) openTopicModal(topic);
+    }
+
+    function deleteTopic(id) {
+      if (confirm('هل أنت متأكد من حذف هذا الموضوع من المكتبة؟')) {
+        topics = topics.filter(t => t.id !== id);
+        saveToStorage();
+        renderAll();
+      }
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(topics, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `مكتبة-البروف-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            topics = imported;
+            saveToStorage();
+            renderAll();
+            alert('تم استيراد بيانات المكتبة بنجاح!');
+          } else {
+            alert('صيغة الملف غير صحيحة.');
+          }
+        } catch {
+          alert('حدث خطأ أثناء قراءة الملف.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    loadTopics();
+  </script>
+</body>
+</html>
